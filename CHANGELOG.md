@@ -11,6 +11,14 @@ matching `[x.y.z]:` link definition at the foot of the file.
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-11-30
+
+### Fixed
+
+- `Deadline.fromRemainingTime` no longer throws `IllegalArgumentException` ("Duration must be positive") when
+  a timed deadline has only a few milliseconds left. It returns an immediate deadline when the share comes to
+  nothing, and keeps sub-millisecond shares instead of rounding them down.
+
 ## [0.9.2] - 2026-11-08
 
 ### Added
@@ -77,6 +85,7 @@ First public release.
 - All artifacts are signed, carry sources and javadoc, and are built reproducibly — the jars from a
   given tag are byte-identical to the published ones.
 
+[0.9.3]: https://github.com/lolaf-org/ringos/releases/tag/v0.9.3
 [0.9.2]: https://github.com/lolaf-org/ringos/releases/tag/v0.9.2
 [0.9.1]: https://github.com/lolaf-org/ringos/releases/tag/v0.9.1
 [0.9.0]: https://github.com/lolaf-org/ringos/releases/tag/v0.9.0

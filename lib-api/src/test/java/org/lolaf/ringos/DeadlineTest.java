@@ -342,6 +342,16 @@ class DeadlineTest {
         }
 
         @Test
+        void keepsAShareOfLessThanAMillisecond() {
+            Duration limit = Duration.ofMillis(3);
+            Deadline original = Deadline.of(limit);
+
+            Deadline derived = original.fromRemainingTime(0.3);
+
+            assertThat(derived.getRemainingTime()).isLessThanOrEqualTo(scale(limit, 0.3));
+        }
+
+        @Test
         void yieldsAnUnlimitedDeadlineFromAnUnlimitedOne() {
             Deadline derived = Deadline.unlimited().fromRemainingTime(0.5);
 
@@ -421,6 +431,6 @@ class DeadlineTest {
     }
 
     private static Duration scale(Duration duration, double percentage) {
-        return Duration.ofMillis((long) (duration.toMillis() * percentage));
+        return Duration.ofNanos((long) (duration.toNanos() * percentage));
     }
 }

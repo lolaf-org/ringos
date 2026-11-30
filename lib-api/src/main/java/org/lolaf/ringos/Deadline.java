@@ -104,7 +104,7 @@ public class Deadline {
      * For immediate deadlines: creates a new immediate deadline (percentage is ignored)
      *
      * @param percentage The percentage of remaining time to use (0.0 to 1.0, e.g., 0.5 for 50%)
-     * @return the new deadline, immediate if this one is a timed deadline with no time left
+     * @return the new deadline, immediate if this one is a timed deadline whose share of the time left is nothing
      * @throws IllegalArgumentException if percentage is not between 0.0 and 1.0
      */
     public Deadline fromRemainingTime(double percentage) {
@@ -118,12 +118,8 @@ public class Deadline {
             case UNLIMITED:
                 return Deadline.unlimited();
             case TIMED:
-                Duration remaining = getRemainingTime();
-                if (remaining.isZero()) {
-                    return Deadline.immediate();
-                }
-                long newMillis = (long) (remaining.toMillis() * percentage);
-                return Deadline.of(Duration.ofMillis(newMillis));
+                long share = (long) (getRemainingTime().toNanos() * percentage);
+                return share > 0 ? Deadline.of(Duration.ofNanos(share)) : Deadline.immediate();
             default:
                 throw new IllegalStateException("Unknown deadline type");
         }

@@ -129,10 +129,10 @@ public class Deadline {
      * Wait as long as the given condition is true or the remaining deadline is exhausted
      *
      * @param waitCondition the wait condition
+     * @param idleStrategy idleStrategy to use when waiting for waitCondition
      * @return true if the boolean condition not matching anymore or false if we exited the method due to a deadline expiration on the wait condition
      */
-    public boolean waitAsLongAs(BooleanSupplier waitCondition) {
-        IdleStrategy idleStrategy = new BackoffIdleStrategy(0, 0, TimeUnit.MICROSECONDS.toNanos(100), TimeUnit.MILLISECONDS.toNanos(2));
+    public boolean waitAsLongAs(BooleanSupplier waitCondition,  IdleStrategy idleStrategy) {
         if (type == DeadlineType.TIMED) {
             long deadlineInNanos = System.nanoTime() + getRemainingTime().toNanos();
             while (System.nanoTime() < deadlineInNanos && waitCondition.getAsBoolean()) {
@@ -144,6 +144,17 @@ public class Deadline {
             }
         }
         return !waitCondition.getAsBoolean();
+    }
+
+    /**
+     * Wait as long as the given condition is true or the remaining deadline is exhausted
+     *
+     * @param waitCondition the wait condition
+     * @return true if the boolean condition not matching anymore or false if we exited the method due to a deadline expiration on the wait condition
+     */
+    public boolean waitAsLongAs(BooleanSupplier waitCondition) {
+        return waitAsLongAs(waitCondition,
+                new BackoffIdleStrategy(0, 0, TimeUnit.MICROSECONDS.toNanos(100), TimeUnit.MILLISECONDS.toNanos(2)));
     }
 
     /**

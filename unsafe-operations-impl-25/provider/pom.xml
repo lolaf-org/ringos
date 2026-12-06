@@ -12,7 +12,6 @@
     <name>Ringos Unsafe Operations (JDK 25+ Provider)</name>
 
     <properties>
-        <license.source.dir>${project.basedir}/../..</license.source.dir>
         <maven.compiler.release>11</maven.compiler.release>
         <automatic.module.name>org.lolaf.ringos.unsafe.j25.provider</automatic.module.name>
     </properties>

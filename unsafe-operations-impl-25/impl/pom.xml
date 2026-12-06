@@ -14,7 +14,6 @@
     <description>Java 25 UnsafeOperations implementation, compiled to Java 25 bytecode.</description>
 
     <properties>
-        <license.source.dir>${project.basedir}/../..</license.source.dir>
         <automatic.module.name>org.lolaf.ringos.unsafe.j25</automatic.module.name>
         <delombok.skip>true</delombok.skip>
         <javadoc.delomboked.sources>${project.basedir}/src/main/java</javadoc.delomboked.sources>

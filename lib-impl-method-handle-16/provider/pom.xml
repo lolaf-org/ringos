@@ -16,7 +16,6 @@
     </description>
 
     <properties>
-        <license.source.dir>${project.basedir}/../..</license.source.dir>
         <maven.compiler.release>11</maven.compiler.release>
         <automatic.module.name>org.lolaf.ringos.rb.methodhandle16.provider</automatic.module.name>
     </properties>

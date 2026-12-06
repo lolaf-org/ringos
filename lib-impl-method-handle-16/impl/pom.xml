@@ -13,7 +13,6 @@
     <description>The JDK 16+ byte ring buffers, compiled to Java 16 bytecode.</description>
 
     <properties>
-        <license.source.dir>${project.basedir}/../..</license.source.dir>
         <maven.compiler.release>16</maven.compiler.release>
         <automatic.module.name>org.lolaf.ringos.rb.methodhandle16</automatic.module.name>
     </properties>

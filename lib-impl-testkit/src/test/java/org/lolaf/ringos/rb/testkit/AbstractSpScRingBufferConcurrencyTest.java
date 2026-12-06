@@ -69,6 +69,6 @@ public abstract class AbstractSpScRingBufferConcurrencyTest extends AbstractRing
     @MethodSource("pacedCases")
     @Timeout(value = 120)
     void survivesABufferThatIsOnlyEverOneOrTwoDeep(Variant variant, OfferStyle offerStyle, PollStyle pollStyle) {
-        runLoad(variant, 2, 20_000, offerStyle, pollStyle, Pacing.FLAT_OUT);
+        assertDeliversLoad(variant, 2, 20_000, offerStyle, pollStyle, Pacing.FLAT_OUT);
     }
 }

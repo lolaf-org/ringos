@@ -63,6 +63,6 @@ public abstract class AbstractMpScRingBufferConcurrencyTest extends AbstractRing
     @MethodSource("pacedCases")
     @Timeout(value = 120)
     void survivesEveryProducerContendingForATinyBuffer(Variant variant, OfferStyle offerStyle, PollStyle pollStyle) {
-        runLoad(variant, 2, 10_000, offerStyle, pollStyle, Pacing.FLAT_OUT);
+        assertDeliversLoad(variant, 2, 10_000, offerStyle, pollStyle, Pacing.FLAT_OUT);
     }
 }

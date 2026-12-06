@@ -149,8 +149,8 @@ public abstract class AbstractRingBufferConcurrencyTest extends AbstractRingBuff
      * @param pollStyle   how consumers consume
      * @param pacing      whether either side is deliberately held back
      */
-    protected void runLoad(Variant variant, int capacity, int perProducer,
-                           OfferStyle offerStyle, PollStyle pollStyle, Pacing pacing) {
+    protected void assertDeliversLoad(Variant variant, int capacity, int perProducer,
+                                      OfferStyle offerStyle, PollStyle pollStyle, Pacing pacing) {
         checkCombinationIsLegal(variant, offerStyle, pollStyle);
 
         int producers = producerCount();
@@ -450,7 +450,7 @@ public abstract class AbstractRingBufferConcurrencyTest extends AbstractRingBuff
     @Timeout(value = 120)
     void deliversEveryElementExactlyOnceAndInOrder(Variant variant, OfferStyle offerStyle, PollStyle pollStyle,
                                                    int capacity) {
-        runLoad(variant, capacity, perProducer(), offerStyle, pollStyle, Pacing.FLAT_OUT);
+        assertDeliversLoad(variant, capacity, perProducer(), offerStyle, pollStyle, Pacing.FLAT_OUT);
     }
 
     /**
@@ -461,14 +461,14 @@ public abstract class AbstractRingBufferConcurrencyTest extends AbstractRingBuff
     @MethodSource("pacedCases")
     @Timeout(value = 120)
     void survivesConsumersThatCannotKeepUp(Variant variant, OfferStyle offerStyle, PollStyle pollStyle) {
-        runLoad(variant, TIGHT_CAPACITY, 2_000, offerStyle, pollStyle, Pacing.SLOW_CONSUMERS);
+        assertDeliversLoad(variant, TIGHT_CAPACITY, 2_000, offerStyle, pollStyle, Pacing.SLOW_CONSUMERS);
     }
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("retryingCases")
     @Timeout(value = 120)
     void survivesConsumersThatCannotKeepUpWithRetryingProducers(Variant variant) {
-        runLoad(variant, TIGHT_CAPACITY, 2_000, OfferStyle.TRANSLATOR_RETRYING, PollStyle.POLL_CONSUMER,
+        assertDeliversLoad(variant, TIGHT_CAPACITY, 2_000, OfferStyle.TRANSLATOR_RETRYING, PollStyle.POLL_CONSUMER,
                 Pacing.SLOW_CONSUMERS);
     }
 
@@ -531,7 +531,7 @@ public abstract class AbstractRingBufferConcurrencyTest extends AbstractRingBuff
     @MethodSource("pacedCases")
     @Timeout(value = 120)
     void survivesProducersThatCannotKeepUp(Variant variant, OfferStyle offerStyle, PollStyle pollStyle) {
-        runLoad(variant, ROOMY_CAPACITY, 2_000, offerStyle, pollStyle, Pacing.SLOW_PRODUCERS);
+        assertDeliversLoad(variant, ROOMY_CAPACITY, 2_000, offerStyle, pollStyle, Pacing.SLOW_PRODUCERS);
     }
 
     /**

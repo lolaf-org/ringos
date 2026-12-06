@@ -21,9 +21,7 @@
     <properties>
         <maven.compiler.release>11</maven.compiler.release>
         <automatic.module.name>org.lolaf.ringos.rb.testkit</automatic.module.name>
-        <!-- Everything lives in src/test/java, so there is nothing for delombok or javadoc to read. -->
-        <delombok.skip>true</delombok.skip>
-        <javadoc.delomboked.sources>${project.basedir}/src/main/java</javadoc.delomboked.sources>
+        <!-- Everything lives in src/test/java, so there is nothing for javadoc to read. -->
         <maven.javadoc.skip>true</maven.javadoc.skip>
         <maven.deploy.skip>true</maven.deploy.skip>
     </properties>

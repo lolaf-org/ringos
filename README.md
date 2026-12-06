@@ -1,6 +1,8 @@
 # Ringos
 
 [![build](https://github.com/lolaf-org/ringos/actions/workflows/build.yml/badge.svg)](https://github.com/lolaf-org/ringos/actions/workflows/build.yml)
+[![Maven Central](https://img.shields.io/maven-central/v/org.lolaf.ringos/ringos-lib-api)](https://central.sonatype.com/artifact/org.lolaf.ringos/ringos-lib-api)
+[![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=lolaf-org_ringos&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=lolaf-org_ringos)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE.txt)
 
 Lock-free ring buffers, idling strategies and a hashed wheel timer for Java that must not allocate or block on its

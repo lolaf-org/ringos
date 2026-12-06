@@ -16,6 +16,7 @@
     </description>
 
     <properties>
+        <sonar.skip>true</sonar.skip>
         <maven.compiler.release>11</maven.compiler.release>
         <automatic.module.name>org.lolaf.ringos.benchmarks</automatic.module.name>
         <!-- A JMH harness is something you run from this repo, not something anyone depends on. -->

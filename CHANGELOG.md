@@ -11,6 +11,8 @@ matching `[x.y.z]:` link definition at the foot of the file.
 
 ## [Unreleased]
 
+## [0.9.4] - 2026-12-13
+
 ### Added
 
 - **Pin a thread to CPUs without another library.** `CLibrary.setThreadAffinity` restricts the calling thread to one
@@ -94,6 +96,7 @@ First public release.
 - All artifacts are signed, carry sources and javadoc, and are built reproducibly — the jars from a
   given tag are byte-identical to the published ones.
 
+[0.9.4]: https://github.com/lolaf-org/ringos/releases/tag/v0.9.4
 [0.9.3]: https://github.com/lolaf-org/ringos/releases/tag/v0.9.3
 [0.9.2]: https://github.com/lolaf-org/ringos/releases/tag/v0.9.2
 [0.9.1]: https://github.com/lolaf-org/ringos/releases/tag/v0.9.1

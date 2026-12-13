@@ -20,6 +20,7 @@ import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 
 import java.time.Duration;
+import java.util.BitSet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -46,5 +47,9 @@ class CLibraryApiTest {
         assertThat(fallback.setTimerSlack(Duration.ofNanos(5_000))).isZero();
         assertThat(fallback.getTimerSlack()).isEqualTo(Duration.ZERO);
         assertThat(fallback.setThreadScheduler(1, LinuxScheduler.SCHED_FIFO)).isZero();
+        assertThat(fallback.setThreadAffinity(BitSet.valueOf(new long[]{1}))).isZero();
+        assertThat(fallback.getThreadAffinity().isEmpty()).isTrue();
+        assertThat(fallback.setEpollBusyPoll(0, Duration.ofMillis(1))).isZero();
+        assertThat(fallback.getEpollBusyPoll(0)).isEqualTo(Duration.ZERO);
     }
 }

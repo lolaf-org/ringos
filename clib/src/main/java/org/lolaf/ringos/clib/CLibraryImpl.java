@@ -16,9 +16,11 @@
 package org.lolaf.ringos.clib;
 
 import com.sun.jna.Native;
-
+import com.sun.jna.NativeLong;
 
 import java.time.Duration;
+import java.util.Arrays;
+import java.util.BitSet;
 
 /**
  * The Linux-backed {@link CLibrary}, binding the calls to the system C library through JNA.
@@ -27,6 +29,9 @@ import java.time.Duration;
  * back to the no-op defaults — so nothing outside this package has to handle a platform without these calls.
  */
 class CLibraryImpl implements CLibrary {
+
+    private static final int SMALLEST_MASK_LONGS = 1024 / Long.SIZE;
+    private static final int LARGEST_MASK_LONGS = 1 << 12;
 
     private final CLibraryJna clib;
 
@@ -58,6 +63,51 @@ class CLibraryImpl implements CLibrary {
         CLibraryJna.SchedParam param = new CLibraryJna.SchedParam();
         param.sched_priority = priority;
         return errnoOf(clib.sched_setscheduler(CLibraryJna.CALLING_THREAD, scheduler.getCode(), param));
+    }
+
+    @Override
+    public int setThreadAffinity(BitSet cpus) {
+        long[] cpuBits = cpus.toLongArray();
+        long[] mask = Arrays.copyOf(cpuBits, Math.max(cpuBits.length, SMALLEST_MASK_LONGS));
+        return errnoOf(clib.sched_setaffinity(CLibraryJna.CALLING_THREAD, sizeOf(mask), mask));
+    }
+
+    @Override
+    public BitSet getThreadAffinity() {
+        // the kernel refuses a mask smaller than the number of CPUs it was built for, without saying what that is
+        for (int longs = SMALLEST_MASK_LONGS; longs <= LARGEST_MASK_LONGS; longs *= 2) {
+            long[] mask = new long[longs];
+            int errno = errnoOf(clib.sched_getaffinity(CLibraryJna.CALLING_THREAD, sizeOf(mask), mask));
+            if (errno == 0) {
+                return BitSet.valueOf(mask);
+            }
+            if (errno != EINVAL) {
+                break;
+            }
+        }
+        return new BitSet();
+    }
+
+    @Override
+    public int setEpollBusyPoll(int epollFd, Duration busyPollTime) {
+        long micros = busyPollTime.toNanos() / 1_000;
+        if (micros < 0 || micros > Integer.MAX_VALUE) {
+            return EINVAL;
+        }
+        CLibraryJna.EpollParams params = new CLibraryJna.EpollParams();
+        params.busy_poll_usecs = (int) micros;
+        return errnoOf(clib.ioctl(epollFd, new NativeLong(CLibraryJna.EPIOCSPARAMS), params));
+    }
+
+    @Override
+    public Duration getEpollBusyPoll(int epollFd) {
+        CLibraryJna.EpollParams params = new CLibraryJna.EpollParams();
+        int errno = errnoOf(clib.ioctl(epollFd, new NativeLong(CLibraryJna.EPIOCGPARAMS, true), params));
+        return errno == 0 ? Duration.ofNanos(params.busy_poll_usecs * 1_000L) : Duration.ZERO;
+    }
+
+    private static NativeLong sizeOf(long[] mask) {
+        return new NativeLong((long) mask.length * Long.BYTES);
     }
 
     /**

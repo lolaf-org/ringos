@@ -16,11 +16,12 @@
 package org.lolaf.ringos.clib;
 
 import java.time.Duration;
+import java.util.BitSet;
 
 /**
  * The handful of Linux system calls ringos needs in order to make a thread behave predictably: the timer slack
- * that decides how late a short park may return, and the scheduling policy that decides whether the thread is
- * preempted at all.
+ * that decides how late a short park may return, the scheduling policy that decides whether the thread is
+ * preempted at all, the CPUs it may run on, and the busy polling of an epoll instance it waits on.
  *
  * <p>Obtained from {@link CLibraryApi#get()}, never constructed directly. The default methods here <b>are</b> the
  * implementation used off Linux, or on Linux when the C library could not be loaded: each one does nothing and
@@ -28,12 +29,14 @@ import java.time.Duration;
  * Linux-backed implementation overrides them all.
  *
  * <p>That fallback is why {@link #getTimerSlack()} returning {@link Duration#ZERO} is the signal to leave timer
- * slack alone — a real thread never has a slack of zero nanoseconds. The two setters are less forthcoming: they
+ * slack alone: a real thread never has a slack of zero nanoseconds. The setters are less forthcoming: they
  * return {@code 0} both when a real call succeeded and when the no-op implementation ignored them, so treat their
  * result as "nothing went wrong", not as proof the setting took.
  *
  * @see <a href="https://man7.org/linux/man-pages/man2/prctl.2.html">prctl(2)</a>
  * @see <a href="https://man7.org/linux/man-pages/man2/sched_setscheduler.2.html">sched_setscheduler(2)</a>
+ * @see <a href="https://man7.org/linux/man-pages/man2/sched_setaffinity.2.html">sched_setaffinity(2)</a>
+ * @see <a href="https://man7.org/linux/man-pages/man2/ioctl_eventpoll.2.html">ioctl_eventpoll(2)</a>
  */
 public interface CLibrary {
 
@@ -48,6 +51,12 @@ public interface CLibrary {
      * policy allows, or a policy this system call cannot configure.
      */
     int EINVAL = 22;
+
+    /**
+     * The {@code errno} {@link #setEpollBusyPoll} reports on a kernel older than 6.9, which has no such setting, or
+     * for a descriptor that is not an epoll instance.
+     */
+    int ENOTTY = 25;
 
     /**
      * Reads the timer slack of the <b>calling thread</b> — how far past its requested expiry the kernel is
@@ -103,5 +112,68 @@ public interface CLibrary {
      */
     default int setThreadScheduler(int priority, LinuxScheduler scheduler) {
         return 0;
+    }
+
+    /**
+     * Pins the <b>calling thread</b> to one CPU. A thread it starts afterwards inherits the pinning.
+     *
+     * @param cpu the CPU to run on, by its Linux number
+     * @return as {@link #setThreadAffinity(BitSet)}
+     */
+    default int setThreadAffinity(int cpu) {
+        if (cpu < 0) {
+            return EINVAL;
+        }
+        BitSet onlyThatCpu = new BitSet();
+        onlyThatCpu.set(cpu);
+        return setThreadAffinity(onlyThatCpu);
+    }
+
+    /**
+     * Restricts the <b>calling thread</b> to a set of CPUs, which is also how to undo a pinning: give back what
+     * {@link #getThreadAffinity()} returned before it.
+     *
+     * @param cpus the CPUs the thread may run on, by their Linux number
+     * @return {@code 0} on success, otherwise the {@code errno}: {@link #EINVAL} when none of the CPUs exists or is
+     * allowed to this process. A no-op implementation also returns {@code 0}, so read it back with
+     * {@link #getThreadAffinity()} if it matters
+     */
+    default int setThreadAffinity(BitSet cpus) {
+        return 0;
+    }
+
+    /**
+     * Reads the CPUs the <b>calling thread</b> may run on.
+     *
+     * @return a new set of Linux CPU numbers, empty when this platform cannot report it
+     */
+    default BitSet getThreadAffinity() {
+        return new BitSet();
+    }
+
+    /**
+     * Makes a blocking wait on an epoll instance poll the network card's receive queue for up to this long before
+     * it sleeps. Needs Linux 6.9, and no privilege.
+     *
+     * <p>It applies to waits with a timeout only, and overrides a shorter one. The polling thread holds its CPU.
+     *
+     * @param epollFd      the file descriptor of the epoll instance
+     * @param busyPollTime how long to poll, with a resolution of one microsecond; zero turns it off
+     * @return {@code 0} on success, otherwise the {@code errno}: {@link #ENOTTY} when the kernel does not support it,
+     * {@link #EINVAL} for a negative time or one above {@link Integer#MAX_VALUE} microseconds. A no-op
+     * implementation also returns {@code 0}, so read it back with {@link #getEpollBusyPoll(int)} if it matters
+     */
+    default int setEpollBusyPoll(int epollFd, Duration busyPollTime) {
+        return 0;
+    }
+
+    /**
+     * Reads how long a blocking wait on an epoll instance polls the network card before it sleeps.
+     *
+     * @param epollFd the file descriptor of the epoll instance
+     * @return the polling time, or {@link Duration#ZERO} when it is off or cannot be read
+     */
+    default Duration getEpollBusyPoll(int epollFd) {
+        return Duration.ZERO;
     }
 }

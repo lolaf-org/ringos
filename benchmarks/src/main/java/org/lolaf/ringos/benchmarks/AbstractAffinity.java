@@ -15,7 +15,8 @@
  */
 package org.lolaf.ringos.benchmarks;
 
-import net.openhft.affinity.Affinity;
+import lombok.extern.slf4j.Slf4j;
+import org.lolaf.ringos.clib.CLibraryApi;
 import org.lolaf.ringos.threading.CpuTopology;
 
 import java.util.Optional;
@@ -26,6 +27,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * Pins a benchmark thread to a core, and judges the placement of the trial as a whole.
  */
+@Slf4j
 abstract class AbstractAffinity {
 
     private static final Optional<CpuTopology> TOPOLOGY = CpuTopology.detect();
@@ -40,8 +42,13 @@ abstract class AbstractAffinity {
 
     synchronized void setAffinity(AtomicInteger coreCounter) {
         int nextAffinityCore = coreCounter.getAndIncrement();
-        Affinity.setAffinity(nextAffinityCore);
-        System.out.println("Setting " + this.getClass().getSimpleName() + " affinity to core " + nextAffinityCore + " on Thread " + Thread.currentThread().getName());
+        int errno = CLibraryApi.get().setThreadAffinity(nextAffinityCore);
+        if (errno != 0) {
+            log.warn("{} thread {} stays unpinned, core {} was refused with errno {}", getClass().getSimpleName(),
+                    Thread.currentThread().getName(), nextAffinityCore, errno);
+            return;
+        }
+        log.info("{} thread {} pinned to core {}", getClass().getSimpleName(), Thread.currentThread().getName(), nextAffinityCore);
         PINNED_CORES.add(nextAffinityCore);
     }
 
@@ -66,14 +73,13 @@ abstract class AbstractAffinity {
         Set<Integer> collisions = topology.smtSiblingCollisions(PINNED_CORES);
         if (!shared) {
             placementReported = true;
-            System.out.println("WARNING: pinned cores " + PINNED_CORES + " do not share a last-level cache"
-                    + " (this machine has " + topology.lastLevelCacheDomainCount() + " of them); every handoff"
-                    + " crosses an interconnect and will dominate the measurement");
+            log.warn("Pinned cores {} do not share a last-level cache (this machine has {} of them); every handoff"
+                    + " crosses an interconnect and will dominate the measurement", PINNED_CORES, topology.lastLevelCacheDomainCount());
         }
         if (!collisions.isEmpty()) {
             placementReported = true;
-            System.out.println("WARNING: pinned cores " + collisions + " share a physical core with another"
-                    + " pinned core, so those threads compete for one core's execution units");
+            log.warn("Pinned cores {} share a physical core with another pinned core, so those threads compete for one"
+                    + " core's execution units", collisions);
         }
     }
 

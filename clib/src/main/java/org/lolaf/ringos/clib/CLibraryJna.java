@@ -16,6 +16,7 @@
 package org.lolaf.ringos.clib;
 
 import com.sun.jna.Library;
+import com.sun.jna.NativeLong;
 import com.sun.jna.Structure;
 
 /**
@@ -85,4 +86,106 @@ interface CLibraryJna extends Library {
      */
     int sched_setscheduler(int pid, int policy, SchedParam param);
 
+    /**
+     * Restricts one thread to a set of CPUs.
+     *
+     * @param pid      the thread id, or {@link #CALLING_THREAD}
+     * @param maskSize the size of the mask in bytes
+     * @param mask     one bit per CPU, in an array of C {@code unsigned long}
+     * @return {@code 0} on success, {@link #FAILED} on failure with the reason in {@code errno}
+     */
+    int sched_setaffinity(int pid, NativeLong maskSize, long[] mask);
+
+    /**
+     * Reads the CPUs one thread may run on.
+     *
+     * @param pid      the thread id, or {@link #CALLING_THREAD}
+     * @param maskSize the size of the mask in bytes; {@link CLibrary#EINVAL} when the kernel supports more CPUs
+     * @param mask     receives one bit per CPU
+     * @return {@code 0} on success, {@link #FAILED} on failure with the reason in {@code errno}
+     */
+    int sched_getaffinity(int pid, NativeLong maskSize, long[] mask);
+
+    /**
+     * {@code ioctl} request setting the busy polling of an epoll instance. Encoded for every architecture but the few
+     * that number their ioctls differently, such as PowerPC, where it fails with {@link CLibrary#ENOTTY}.
+     */
+    int EPIOCSPARAMS = 0x40088A01;
+    /**
+     * {@code ioctl} request reading the busy polling of an epoll instance.
+     */
+    int EPIOCGPARAMS = 0x80088A02;
+
+    /**
+     * C's {@code struct epoll_params}.
+     */
+    @Structure.FieldOrder({"busy_poll_usecs", "busy_poll_budget", "prefer_busy_poll", "__pad"})
+    class EpollParams extends Structure {
+        /**
+         * How long to poll, in microseconds; zero is off.
+         */
+        public int busy_poll_usecs;
+        /**
+         * Packets taken per poll; zero is the kernel's default.
+         */
+        public short busy_poll_budget;
+        /**
+         * Whether polling also holds back the card's interrupts.
+         */
+        public byte prefer_busy_poll;
+        /**
+         * Must be zero.
+         */
+        public byte __pad;
+    }
+
+    /**
+     * Reads or sets a device parameter.
+     *
+     * @param fd      the file descriptor
+     * @param request {@link #EPIOCSPARAMS} or {@link #EPIOCGPARAMS}
+     * @param params  the parameters to apply, or to fill in
+     * @return {@code 0} on success, {@link #FAILED} on failure with the reason in {@code errno}
+     */
+    int ioctl(int fd, NativeLong request, EpollParams params);
+
+    /**
+     * Opens a socket.
+     *
+     * @param domain   the address family
+     * @param type     the socket type and its flags
+     * @param protocol the protocol within the family
+     * @return its file descriptor, {@link #FAILED} on failure with the reason in {@code errno}
+     */
+    int socket(int domain, int type, int protocol);
+
+    /**
+     * Sends a message; on an unbound netlink socket, to the kernel.
+     *
+     * @param fd     the socket
+     * @param buffer the message
+     * @param length its length in bytes
+     * @param flags  zero for none
+     * @return the number of bytes sent, {@link #FAILED} on failure with the reason in {@code errno}
+     */
+    NativeLong send(int fd, byte[] buffer, NativeLong length, int flags);
+
+    /**
+     * Receives a message.
+     *
+     * @param fd     the socket
+     * @param buffer receives the message
+     * @param length the size of the buffer in bytes
+     * @param flags  zero for none
+     * @return the number of bytes received, {@link #FAILED} on failure with the reason in {@code errno}
+     */
+    NativeLong recv(int fd, byte[] buffer, NativeLong length, int flags);
+
+    /**
+     * Closes a file descriptor.
+     *
+     * @param fd the descriptor
+     * @return {@code 0} on success, {@link #FAILED} on failure with the reason in {@code errno}
+     */
+    int close(int fd);
 }

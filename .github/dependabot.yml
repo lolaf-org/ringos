@@ -24,7 +24,6 @@ updates:
           - "org.openjdk.jol:*"
           - "org.agrona:*"
           - "org.jctools:*"
-          - "net.openhft:*"
           - "tools.profiler:*"
 
     # slf4j is held at 2.0.x deliberately.
